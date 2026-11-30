@@ -11,21 +11,16 @@ import (
 	"github.com/hatamiarash7/Ringo/internal/inventory"
 )
 
-type palette struct{ name, accent, border, foreground, background string }
-
-var themes = []palette{
-	{"Terminal", "6", "4", "", ""},
-	{"Midnight", "#89b4fa", "#626d92", "#cdd6f4", "#181825"},
-	{"Nord", "#88c0d0", "#697c97", "#eceff4", "#2e3440"},
-	{"Solarized Light", "#005f87", "#82938c", "#43585f", "#fdf6e3"},
-	{"High Contrast", "#ffff00", "#ffffff", "#ffffff", "#000000"},
-}
-
 func (m *Model) accent(s string) string {
 	return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(themes[m.theme].accent)).Render(s)
 }
 func (m *Model) selected(s string) string {
-	return lipgloss.NewStyle().Reverse(true).Bold(true).Render(s)
+	p := themes[m.theme]
+	style := lipgloss.NewStyle().Bold(true).Reverse(true).Foreground(lipgloss.Color(p.accent))
+	if p.background != "" {
+		style = style.Background(lipgloss.Color(p.background))
+	}
+	return style.Render(s)
 }
 
 // Four header lines, one search line, two panel borders and three footer lines.
@@ -60,6 +55,7 @@ func healthLabel(raw string) string {
 }
 
 func (m *Model) list(w, h int) string {
+	p := themes[m.theme]
 	// Drop optional columns before sacrificing the hostname on small screens.
 	showState, showASN := w >= 42, w >= 60
 	hostWidth := w - 6
@@ -83,7 +79,11 @@ func (m *Model) list(w, h int) string {
 	if len(m.visible) > 0 {
 		position = m.cursor + 1
 	}
-	lines := []string{m.accent(fmt.Sprintf("NODE DIRECTORY   %d / %d", position, len(m.visible))), format(" ", "HOSTNAME", "CC", "STATE", "V4", "V6", "ASN"), strings.Repeat("─", w)}
+	lines := []string{
+		m.accent(fmt.Sprintf("NODE DIRECTORY   %d / %d", position, len(m.visible))),
+		tinted(format(" ", "HOSTNAME", "CC", "STATE", "V4", "V6", "ASN"), p.label),
+		tinted(strings.Repeat("─", w), p.border),
+	}
 	if len(m.visible) == 0 {
 		label := "No matches · x to clear"
 		if m.fetched.IsZero() {
@@ -100,7 +100,17 @@ func (m *Model) list(w, h int) string {
 		if state == "Not reported" {
 			state = "—"
 		}
-		line := format(" ", name, r.country, state, healthLabel(r.health[0]), healthLabel(r.health[1]), r.node.Text("asn"))
+		country := r.country
+		v4, v6 := healthLabel(r.health[0]), healthLabel(r.health[1])
+		if i != m.cursor {
+			country = tinted(country, p.label)
+			if showState {
+				state = p.status(state, r.node.Text("active"))
+				v4 = p.status(v4, r.health[0])
+				v6 = p.status(v6, r.health[1])
+			}
+		}
+		line := format(" ", name, country, state, v4, v6, r.node.Text("asn"))
 		if i == m.cursor {
 			line = m.selected("▸" + strings.TrimPrefix(line, " "))
 		}
@@ -138,6 +148,7 @@ func detailValue(n inventory.Node, key string) string {
 }
 
 func (m *Model) detailLines(w int) []string {
+	p := themes[m.theme]
 	lines := []string{m.accent("NODE DETAILS")}
 	if len(m.visible) == 0 {
 		return lines
@@ -167,7 +178,12 @@ func (m *Model) detailLines(w int) []string {
 			}
 			return r
 		}, k)
-		line := fmt.Sprintf("%-12s %s", label, detailValue(n, k))
+		value := detailValue(n, k)
+		switch k {
+		case "active", "alive_ipv4", "alive_ipv6":
+			value = p.status(value, n.Text(k))
+		}
+		line := tinted(fmt.Sprintf("%-12s", label), p.label) + " " + value
 		lines = append(lines, strings.Split(ansi.Hardwrap(line, max(1, w), true), "\n")...)
 	}
 	return lines
@@ -218,7 +234,7 @@ func (m *Model) View() tea.View {
 	if m.ssh.Forward {
 		forward = "Agent: forwarded"
 	}
-	header := m.accent("RINGO") + "  " + forward + fmt.Sprintf("   ·   SSH %s   ·   %s   ·   %d/%d nodes", families[m.family], p.name, len(m.visible), len(m.rows))
+	header := m.accent("RINGO") + "  " + tinted(forward, p.label) + fmt.Sprintf("   ·   SSH %s   ·   %s   ·   %d/%d nodes", families[m.family], tinted(p.name, p.accent), len(m.visible), len(m.rows))
 	search := "/ Search nodes…"
 	if q := m.query.Value(); q != "" {
 		search = "/ " + q
@@ -262,10 +278,16 @@ func (m *Model) View() tea.View {
 	if m.page == "search" {
 		help = "Type to search · Enter/Esc return to results"
 	}
-	source := m.source()
-	if m.loadErr != "" || m.cached {
-		source = m.accent(source)
+	sourceColor := p.good
+	switch {
+	case m.loadErr != "" && m.fetched.IsZero():
+		sourceColor = p.bad
+	case m.loadErr != "" || m.cached:
+		sourceColor = p.warning
+	case m.loading:
+		sourceColor = p.accent
 	}
+	source := tinted(m.source(), sourceColor)
 	notice := m.notice
 	if m.loadErr != "" && notice == "" {
 		notice = m.loadErr

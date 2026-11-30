@@ -1,6 +1,8 @@
 GO ?= go
 GOFMT ?= gofmt
 BUILD_FLAGS ?= -trimpath -buildvcs=false
+export RINGO_VERSION := $(shell git describe --tags --abbrev=0 2>/dev/null || echo dev)
+VERSION_LDFLAGS = -ldflags "-X main.version=$$RINGO_VERSION"
 
 .DEFAULT_GOAL := help
 
@@ -17,15 +19,16 @@ help: ## Show this help
 .PHONY: build
 build: ## Build Ringo for the current platform in bin/
 	mkdir -p bin
-	CGO_ENABLED=0 $(GO) build $(BUILD_FLAGS) -o bin/ringo$$($(GO) env GOEXE) .
+	CGO_ENABLED=0 $(GO) build $(BUILD_FLAGS) $(VERSION_LDFLAGS) -o bin/ringo$$($(GO) env GOEXE) .
 
 .PHONY: dist
-dist: ## Build all six Linux, macOS and Windows binaries in dist/
+dist: ## Build six version-suffixed Linux, macOS and Windows binaries in dist/
 	mkdir -p dist
-	set -e; for os in linux darwin windows; do \
+	set -e; suffix=$$(printf '%s' "$$RINGO_VERSION" | LC_ALL=C tr -c 'a-zA-Z0-9._+-' '-'); \
+	for os in linux darwin windows; do \
 		ext=''; if [ "$$os" = windows ]; then ext=.exe; fi; \
 		for arch in amd64 arm64; do \
-			GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 $(GO) build $(BUILD_FLAGS) -o dist/ringo-$$os-$$arch$$ext .; \
+			GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 $(GO) build $(BUILD_FLAGS) $(VERSION_LDFLAGS) -o "dist/ringo-$$os-$$arch-$$suffix$$ext" .; \
 		done; \
 	done
 

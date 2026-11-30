@@ -13,13 +13,12 @@ import (
 	"github.com/hatamiarash7/Ringo/internal/session"
 )
 
+var version = "dev"
+
 func run() error {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return err
-	}
+	home, homeErr := os.UserHomeDir()
 	s := session.Session{}
-	defer s.Close()
+	showVersion := flag.Bool("version", false, "print the build version and exit")
 	flag.StringVar(&s.Key, "key", filepath.Join(home, ".ssh", "nlnog"), "private key file for RING connections")
 	flag.StringVar(&s.User, "user", "", "assigned RING username (default: OpenSSH configuration)")
 	flag.BoolVar(&s.Forward, "forward-agent", runtime.GOOS != "windows", "forward the dedicated RING agent (Linux/macOS/WSL); disable with --forward-agent=false")
@@ -27,6 +26,14 @@ func run() error {
 	if flag.NArg() != 0 {
 		return fmt.Errorf("unexpected argument %q; see --help", flag.Arg(0))
 	}
+	if *showVersion {
+		fmt.Println(version)
+		return nil
+	}
+	if homeErr != nil {
+		return homeErr
+	}
+	defer s.Close()
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		return err

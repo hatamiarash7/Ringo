@@ -46,7 +46,7 @@ func TestConnectionAttemptOutput(t *testing.T) {
 		if err := cmd.Run(); err == nil {
 			t.Fatal("expected missing SSH executable to fail")
 		}
-		if want := "Connecting to node example.ring.nlnog.net in " + tc.want + "\n"; stdout.String() != want {
+		if want := "\nConnecting to node example.ring.nlnog.net in " + tc.want + "\n"; stdout.String() != want {
 			t.Fatalf("got %q, want %q", stdout.String(), want)
 		}
 	}

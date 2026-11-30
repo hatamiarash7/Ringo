@@ -2,6 +2,8 @@
 
 Browse the [NLNOG RING](https://ring.nlnog.net/) from your terminal and connect to a selected node over SSH. The directory is public: you only need a participant account and registered key when you choose **Connect**.
 
+![screenshot](./.github/sc.jpg)
+
 ## Get started
 
 From this checkout, with Go 1.27 or newer:

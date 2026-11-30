@@ -20,7 +20,7 @@ go build -o ringo.exe .
 
 For SSH, install the system OpenSSH client. Linux, macOS, and WSL also need `sh`, `ssh-agent`, and `ssh-add` on `PATH`. The shell helper is bundled inside the binary.
 
-Run `ringo -version` to print the build version. `make build` and `make dist` embed the nearest Git tag reachable from the commit being built. Builds with no reachable tag and plain `go build` binaries print `dev`.
+Run `ringo -v` (or `ringo -version`) to print the build version. Use `ringo -h` to list all flags and their aliases. `make build` and `make dist` embed the nearest Git tag reachable from the commit being built. Builds with no reachable tag and plain `go build` binaries print `dev`.
 
 ## Find a node
 
@@ -51,9 +51,11 @@ The default key is **the file** `~/.ssh/nlnog`. Ringo uses the full node hostnam
 ./bin/ringo --user alice --key "$HOME/.ssh/ring key"
 ```
 
+The short forms are `-u` for `--user` and `-k` for `--key`.
+
 On Linux, macOS, and WSL, Ringo forwards a dedicated agent by default, so you can authenticate onward from the selected node. It starts the agent on the first connection, loads the selected key using the normal OpenSSH prompt, and reuses it until Ringo exits. The header shows the forwarding state. Your regular agent is never cleared or forwarded.
 
-Use `ringo --forward-agent=false` for direct connections without forwarding, as recommended by the [RING User Guide](https://ring.nlnog.net/user-guide/#using-the-ring). Native Windows defaults to direct `ssh.exe` connections; it does not support isolated forwarding or require Bash.
+Use `ringo -f=false` (or `ringo --forward-agent=false`) for direct connections without forwarding, as recommended by the [RING User Guide](https://ring.nlnog.net/user-guide/#using-the-ring). Native Windows defaults to direct `ssh.exe` connections; it does not support isolated forwarding or require Bash.
 
 ## Development
 

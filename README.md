@@ -39,7 +39,7 @@ Press `/`, type `AS2848 moscow`, then press Enter to return to the results. Sear
 
 Ringo fetches the [nodes inventory](https://api.ring.nlnog.net/1.0/nodes), sorts by hostname, and keeps your selected node when it is still in the results. The last successful response is saved in `ringo/nodes.json` under your OS user cache directory. On startup a cached snapshot appears while Ringo refreshes it. A failed refresh keeps the snapshot visible with its timestamp and an **Offline data · may be outdated** warning. If there is no snapshot, press `r` to retry.
 
-Themes: Terminal (your terminal palette), Midnight, Nord, Solarized Light, and High Contrast. The selection is stored in `ringo/theme.json` under your OS user configuration directory.
+Press `t` to cycle through Terminal (your terminal palette), Midnight, Nord, Solarized Light, High Contrast, Dracula, Gruvbox, Everforest, and Daybreak. Solarized Light and Daybreak use light backgrounds. Your selection is stored in `ringo/theme.json` under your OS user configuration directory.
 
 ## Connect
 

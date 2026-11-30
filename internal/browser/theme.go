@@ -33,6 +33,26 @@ var themes = []palette{
 		accent: "#ffff00", label: "#00ffff", border: "#ffffff",
 		good: "#70ff70", warning: "#ffcc55", bad: "#ff8888",
 	},
+	{
+		name: "Dracula", foreground: "#f8f8f2", background: "#282a36",
+		accent: "#bd93f9", label: "#8be9fd", border: "#6272a4",
+		good: "#50fa7b", warning: "#f1fa8c", bad: "#ff7979",
+	},
+	{
+		name: "Gruvbox", foreground: "#ebdbb2", background: "#282828",
+		accent: "#fabd2f", label: "#83a598", border: "#928374",
+		good: "#b8bb26", warning: "#fe8019", bad: "#fb8170",
+	},
+	{
+		name: "Everforest", foreground: "#d3c6aa", background: "#2d353b",
+		accent: "#a7c080", label: "#83c5bc", border: "#73867c",
+		good: "#b4d394", warning: "#dbbc7f", bad: "#ef999b",
+	},
+	{
+		name: "Daybreak", foreground: "#382e39", background: "#fff7ec",
+		accent: "#963f63", label: "#455f95", border: "#a28e88",
+		good: "#216646", warning: "#8b520b", bad: "#ac302c",
+	},
 }
 
 func tinted(s, color string) string {

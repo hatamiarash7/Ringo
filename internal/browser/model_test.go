@@ -31,6 +31,22 @@ func TestFullscreenLayout(t *testing.T) {
 	}
 }
 
+func TestThemeCycleRestoresEachPalette(t *testing.T) {
+	config := filepath.Join(t.TempDir(), "theme.json")
+	m := New(t.Context(), &session.Session{}, "", config)
+	for step := 1; step <= len(themes); step++ {
+		m.key("t")
+		want := step % len(themes)
+		restored := New(t.Context(), m.ssh, "", config)
+		if m.theme != want || restored.theme != want {
+			t.Fatalf("expected %q; selected %q, restored %q", themes[want].name, themes[m.theme].name, themes[restored.theme].name)
+		}
+		if !strings.Contains(restored.View().Content, themes[m.theme].name) {
+			t.Fatalf("header missing restored theme %q", themes[m.theme].name)
+		}
+	}
+}
+
 func TestCountryTypeAhead(t *testing.T) {
 	m := &Model{page: "filters", countries: []string{"", "AE", "AT", "AU", "DE", "FR", "QA", "US"}}
 	press := func(code rune, text string) {

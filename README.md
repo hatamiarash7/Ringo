@@ -24,18 +24,18 @@ For SSH, install the system OpenSSH client. Linux, macOS, and WSL also need `sh`
 
 Press `/`, type `AS2848 moscow`, then press Enter to return to the results. Search terms are case-insensitive and can match different fields: hostname, country code or English name, city, datacenter, ASN, and IP addresses. Press `f` to combine country, active/inactive, and independent IPv4 and IPv6 filters. **Has address** and **Reported online** answer different questions: the RING health report is not a live SSH probe.
 
-| Key | Action |
-| --- | --- |
-| ↑ / ↓, `j` / `k`, PgUp / PgDn | Move through results, or scroll in full-screen details |
-| Enter / Esc | Open full details / return; wide terminals also show a preview |
-| `/` | Edit search; Enter or Esc keeps the query |
-| `f` | Edit filters: ↑↓ selects the field, ←→ changes its value, Enter returns |
-| `x` | Reset search and filters (in the filter panel, reset only filters) |
-| `a` | Cycle SSH address family: Auto → IPv4 → IPv6, independently of filters |
-| `c` | Connect to the selected node; exit SSH to resume browsing |
-| `r` | Refresh the directory or retry after a failure |
-| `t` | Apply and remember the next theme |
-| `q` / Ctrl+C | Quit (Ctrl+C also works while editing search) |
+| Key                           | Action                                                                  |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| ↑ / ↓, `j` / `k`, PgUp / PgDn | Move through results, or scroll in full-screen details                  |
+| Enter / Esc                   | Open full details / return; wide terminals also show a preview          |
+| `/`                           | Edit search; Enter or Esc keeps the query                               |
+| `f`                           | Edit filters: ↑↓ selects the field, ←→ changes its value, Enter returns |
+| `x`                           | Reset search and filters (in the filter panel, reset only filters)      |
+| `a`                           | Cycle SSH address family: Auto → IPv4 → IPv6, independently of filters  |
+| `c`                           | Connect to the selected node; exit SSH to resume browsing               |
+| `r`                           | Refresh the directory or retry after a failure                          |
+| `t`                           | Apply and remember the next theme                                       |
+| `q` / Ctrl+C                  | Quit (Ctrl+C also works while editing search)                           |
 
 Ringo fetches the [nodes inventory](https://api.ring.nlnog.net/1.0/nodes), sorts by hostname, and keeps your selected node when it is still in the results. The last successful response is saved in `ringo/nodes.json` under your OS user cache directory. On startup a cached snapshot appears while Ringo refreshes it. A failed refresh keeps the snapshot visible with its timestamp and an **Offline data · may be outdated** warning. If there is no snapshot, press `r` to retry.
 

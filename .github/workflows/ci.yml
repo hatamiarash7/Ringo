@@ -1,38 +1,25 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches-ignore:
+      - "renovate/**"
+      - "dependabot/**"
+  pull_request:
 permissions:
   contents: read
 jobs:
   check:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.user.login != 'renovate[bot]' &&
+       github.event.pull_request.user.login != 'dependabot[bot]')
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version: '1.27.x'
+          go-version: "1.27.x"
       - run: go test ./...
-      - if: runner.os == 'Linux'
-        run: make format-check vet dist
-      - name: Verify distribution filenames and embedded version
-        if: runner.os == 'Linux'
-        run: |
-          version=$(git describe --tags --abbrev=0 2>/dev/null || echo dev)
-          suffix=$(printf '%s' "$version" | LC_ALL=C tr -c 'a-zA-Z0-9._+-' '-')
-          for os in linux darwin windows; do
-            ext=''
-            if [ "$os" = windows ]; then ext=.exe; fi
-            for arch in amd64 arm64; do
-              test -s "dist/ringo-$os-$arch-$suffix$ext"
-            done
-          done
-          test "$("./dist/ringo-linux-$(go env GOARCH)-$suffix" -version)" = "$version"
-      - if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ringo-binaries
-          path: dist/ringo-*

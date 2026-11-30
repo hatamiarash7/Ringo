@@ -1,0 +1,22 @@
+version: 2
+
+builds:
+  - binary: "ringo-{{ .Os }}-{{ .Arch }}-{{ .Tag }}"
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath, -buildvcs=false]
+    ldflags: ["-X main.version={{ .Tag }}"]
+
+archives:
+  - formats: [binary]
+    name_template: "{{ .Binary }}"
+
+# The release is already published. Upload assets without editing its metadata.
+release:
+  disable: true
+publishers:
+  - name: github-release-assets
+    cmd: gh release upload "{{ .Tag }}" "{{ .ArtifactPath }}" --clobber
+    env:
+      - "GH_TOKEN={{ .Env.GITHUB_TOKEN }}"

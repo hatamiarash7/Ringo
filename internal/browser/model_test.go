@@ -3,6 +3,7 @@ package browser
 import (
 	"encoding/json"
 	"errors"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,6 +16,41 @@ import (
 	"github.com/hatamiarash7/Ringo/internal/local"
 	"github.com/hatamiarash7/Ringo/internal/session"
 )
+
+func TestConnectionAttemptOutput(t *testing.T) {
+	node := inventory.Node{
+		"hostname": json.RawMessage(`"example.ring.nlnog.net"`),
+		"ipv4":     json.RawMessage(`"192.0.2.10"`),
+		"ipv6":     json.RawMessage(`"2001:db8::10"`),
+	}
+	missingSSH := filepath.Join(t.TempDir(), "ssh")
+	for _, tc := range []struct {
+		family  string
+		forward bool
+		missing bool
+		want    string
+	}{
+		{"Auto", true, false, "forward mode via Auto (SSH chooses the address)"},
+		{"IPv4", true, false, "forward mode via IPv4 (inventory IP: 192.0.2.10)"},
+		{"IPv6", false, false, "no-forward mode via IPv6 (inventory IP: 2001:db8::10)"},
+		{"IPv6", false, true, "no-forward mode via IPv6 (inventory IP unavailable)"},
+	} {
+		selected := newRow(node)
+		if tc.missing {
+			selected = newRow(inventory.Node{"hostname": node["hostname"], "ipv4": node["ipv4"]})
+		}
+		msg := connectionMessage(selected, tc.family, tc.forward)
+		cmd := connectCommand{exec.Command(missingSSH), msg}
+		var stdout strings.Builder
+		cmd.SetStdout(&stdout)
+		if err := cmd.Run(); err == nil {
+			t.Fatal("expected missing SSH executable to fail")
+		}
+		if want := "Connecting to node example.ring.nlnog.net in " + tc.want + "\n"; stdout.String() != want {
+			t.Fatalf("got %q, want %q", stdout.String(), want)
+		}
+	}
+}
 
 func TestFullscreenLayout(t *testing.T) {
 	m := New(t.Context(), &session.Session{Forward: true}, "", "")

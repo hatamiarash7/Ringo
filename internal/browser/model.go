@@ -373,12 +373,15 @@ func (m *Model) key(key string) tea.Cmd {
 		}
 	case "c":
 		if len(m.visible) > 0 {
-			cmd, err := m.ssh.Command(m.visible[m.cursor].host, families[m.family])
+			selected := m.visible[m.cursor]
+			family := families[m.family]
+			cmd, err := m.ssh.Command(selected.host, family)
 			if err != nil {
 				m.notice = err.Error()
 				return nil
 			}
-			return tea.ExecProcess(cmd, func(err error) tea.Msg { return sessionEnded{err} })
+			attempt := &connectCommand{cmd, connectionMessage(selected, family, m.ssh.Forward)}
+			return tea.Exec(attempt, func(err error) tea.Msg { return sessionEnded{err} })
 		}
 	case "x":
 		m.query.Reset()

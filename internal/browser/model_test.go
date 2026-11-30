@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
 	"github.com/hatamiarash7/Ringo/internal/inventory"
@@ -27,6 +28,62 @@ func TestFullscreenLayout(t *testing.T) {
 				t.Fatalf("page %q at %v rendered %dx%d:\n%s", page, size, w, h, v.Content)
 			}
 		}
+	}
+}
+
+func TestCountryTypeAhead(t *testing.T) {
+	m := &Model{page: "filters", countries: []string{"", "AE", "AT", "AU", "DE", "FR", "QA", "US"}}
+	press := func(code rune, text string) {
+		t.Helper()
+		_, cmd := m.Update(tea.KeyPressMsg{Code: code, Text: text})
+		if cmd != nil {
+			t.Fatalf("unexpected command for %q", text)
+		}
+	}
+	typeText := func(s string) {
+		for _, r := range s {
+			press(r, string(r))
+		}
+	}
+	check := func(prefix, country string) {
+		t.Helper()
+		if m.countryPrefix != prefix || m.filters.country != country {
+			t.Fatalf("got prefix %q, country %q; want %q, %q", m.countryPrefix, m.filters.country, prefix, country)
+		}
+	}
+	typeText("U")
+	check("U", "AE")
+	typeText("s")
+	check("Us", "US")
+	typeText("x")
+	check("Usx", "US")
+	if !strings.Contains(m.filterValues()[0], "No match: Usx") {
+		t.Fatal(m.filterValues())
+	}
+	press(tea.KeyBackspace, "")
+	check("Us", "US")
+	press(tea.KeyLeft, "")
+	check("", "QA")
+	typeText("ger")
+	check("ger", "DE")
+	press(tea.KeyDown, "")
+	check("", "DE")
+	press(tea.KeyUp, "")
+	typeText("au")
+	check("au", "AU") // Austria (AT) also starts with Au.
+	press(tea.KeyBackspace, "")
+	press(tea.KeyBackspace, "")
+	check("", "")
+	typeText("f")
+	check("f", "FR")
+	press(tea.KeyRight, "")
+	check("", "QA")
+	typeText("q")
+	check("q", "QA")
+	press(tea.KeyEnter, "")
+	check("", "QA")
+	if m.page != "" {
+		t.Fatal("Enter did not close Filters")
 	}
 }
 

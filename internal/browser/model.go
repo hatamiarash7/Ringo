@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -86,6 +88,7 @@ type Model struct {
 	cache, config                     string
 	rows, visible                     []row
 	countries                         []string
+	countryPrefix                     string
 	fetched                           time.Time
 	loading, cached                   bool
 	loadErr, notice                   string
@@ -140,6 +143,9 @@ func (m *Model) install(s inventory.Snapshot) {
 	}
 	slices.Sort(m.countries)
 	m.fetched = s.Fetched
+	if m.countryPrefix != "" {
+		m.selectCountryPrefix()
+	}
 	m.apply()
 }
 
@@ -214,6 +220,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if key == "ctrl+c" {
 			return m, tea.Quit
 		}
+		if m.page == "filters" && m.filterIndex == 0 && m.editCountryPrefix(key, msg.Text) {
+			m.selectCountryPrefix()
+			m.apply()
+			return m, nil
+		}
 		if m.page == "search" {
 			if key == "enter" || key == "esc" {
 				m.query.Blur()
@@ -237,13 +248,57 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func cycle(i, delta, n int) int { return (i + delta + n) % n }
+
+func (m *Model) editCountryPrefix(key, text string) bool {
+	if key == "backspace" {
+		_, size := utf8.DecodeLastRuneInString(m.countryPrefix)
+		m.countryPrefix = m.countryPrefix[:len(m.countryPrefix)-size]
+		return true
+	}
+	if text == "" || strings.IndexFunc(text, func(r rune) bool {
+		return !unicode.IsLetter(r) && r != ' ' && r != '-'
+	}) >= 0 {
+		return false
+	}
+	m.countryPrefix += text
+	return true
+}
+
+func countryMatches(code, prefix string) bool {
+	return code != "" && (strings.HasPrefix(strings.ToLower(code), prefix) || strings.HasPrefix(strings.ToLower(inventory.Country(code)), prefix))
+}
+
+func (m *Model) selectCountryPrefix() {
+	prefix := strings.ToLower(m.countryPrefix)
+	if prefix == "" {
+		m.filters.country = ""
+		return
+	}
+	for _, code := range m.countries {
+		if strings.EqualFold(code, prefix) {
+			m.filters.country = code
+			return
+		}
+	}
+	for _, code := range m.countries {
+		if countryMatches(code, prefix) {
+			m.filters.country = code
+			return
+		}
+	}
+	// No match: keep the previous country and its results on screen.
+}
+
 func (m *Model) filterKey(key string) {
 	switch key {
 	case "esc", "enter", "f":
+		m.countryPrefix = ""
 		m.page = ""
 	case "up", "k":
+		m.countryPrefix = ""
 		m.filterIndex = cycle(m.filterIndex, -1, 4)
 	case "down", "j", "tab":
+		m.countryPrefix = ""
 		m.filterIndex = cycle(m.filterIndex, 1, 4)
 	case "left", "h", "right", "l", "space":
 		delta := 1
@@ -252,6 +307,7 @@ func (m *Model) filterKey(key string) {
 		}
 		switch m.filterIndex {
 		case 0:
+			m.countryPrefix = ""
 			if len(m.countries) > 0 {
 				idx := slices.Index(m.countries, m.filters.country)
 				m.filters.country = m.countries[cycle(idx, delta, len(m.countries))]

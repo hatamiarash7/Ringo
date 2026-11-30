@@ -189,6 +189,13 @@ func (m *Model) filterValues() []string {
 	} else {
 		c += " · " + inventory.Country(c)
 	}
+	if m.countryPrefix != "" {
+		hint := m.countryPrefix
+		if !countryMatches(m.filters.country, strings.ToLower(m.countryPrefix)) {
+			hint = "No match: " + hint
+		}
+		c = "[" + hint + "]  " + c
+	}
 	return []string{"Country   " + c, "State     " + states[m.filters.state], "IPv4      " + ipModes[m.filters.ip[0]], "IPv6      " + ipModes[m.filters.ip[1]]}
 }
 
@@ -237,6 +244,11 @@ func (m *Model) View() tea.View {
 		}
 		body = m.panel(strings.Join(lines, "\n"), inner, h)
 		help = "↑↓ field · ←→ value · x clear · Enter/Esc done"
+		more = "q quit"
+		if m.filterIndex == 0 {
+			help = "Type country code or name · Backspace edits · ←→ browse"
+			more = "↑↓ field · Enter/Esc done · Ctrl+C quit"
+		}
 	case m.page == "detail":
 		body = m.panel(m.details(inner, h), inner, h)
 		help = "↑↓ scroll · c connect · Esc back"

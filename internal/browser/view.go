@@ -11,14 +11,14 @@ import (
 	"github.com/hatamiarash7/Ringo/internal/inventory"
 )
 
-type palette struct{ name, accent, foreground, background string }
+type palette struct{ name, accent, border, foreground, background string }
 
 var themes = []palette{
-	{"Terminal", "6", "", ""},
-	{"Midnight", "#89b4fa", "#cdd6f4", "#181825"},
-	{"Nord", "#88c0d0", "#eceff4", "#2e3440"},
-	{"Solarized Light", "#005f87", "#43585f", "#fdf6e3"},
-	{"High Contrast", "#ffff00", "#ffffff", "#000000"},
+	{"Terminal", "6", "4", "", ""},
+	{"Midnight", "#89b4fa", "#626d92", "#cdd6f4", "#181825"},
+	{"Nord", "#88c0d0", "#697c97", "#eceff4", "#2e3440"},
+	{"Solarized Light", "#005f87", "#82938c", "#43585f", "#fdf6e3"},
+	{"High Contrast", "#ffff00", "#ffffff", "#ffffff", "#000000"},
 }
 
 func (m *Model) accent(s string) string {
@@ -27,11 +27,63 @@ func (m *Model) accent(s string) string {
 func (m *Model) selected(s string) string {
 	return lipgloss.NewStyle().Reverse(true).Bold(true).Render(s)
 }
-func (m *Model) bodyHeight() int  { return max(1, m.height-8) }
+
+// Four header lines, one search line, two panel borders and three footer lines.
+func (m *Model) bodyHeight() int  { return max(1, m.height-10) }
 func clip(s string, w int) string { return ansi.Truncate(s, max(1, w), "…") }
 
+// panel receives content-cell dimensions; one cell of padding on each side
+// separates text from the border. Clip before styling to avoid implicit wrapping.
+func (m *Model) panel(s string, w, h int) string {
+	lines := strings.Split(s, "\n")
+	lines = lines[:min(h, len(lines))]
+	for i, line := range lines {
+		lines[i] = clip(line, w)
+	}
+	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color(themes[m.theme].border)).Padding(0, 1).Width(w + 4).Height(h + 2).Render(strings.Join(lines, "\n"))
+}
+
+func cell(s string, w int) string {
+	s = clip(s, w)
+	return s + strings.Repeat(" ", max(0, w-lipgloss.Width(s)))
+}
+
+func healthLabel(raw string) string {
+	switch raw {
+	case "1":
+		return "up"
+	case "0":
+		return "down"
+	default:
+		return "—"
+	}
+}
+
 func (m *Model) list(w, h int) string {
-	lines := []string{m.accent("NODES")}
+	// Drop optional columns before sacrificing the hostname on small screens.
+	showState, showASN := w >= 42, w >= 60
+	hostWidth := w - 6
+	if showState {
+		hostWidth -= 20
+	}
+	if showASN {
+		hostWidth -= 12
+	}
+	format := func(marker, host, country, state, v4, v6, asn string) string {
+		line := marker + " " + cell(host, hostWidth) + "  " + cell(country, 2)
+		if showState {
+			line += "  " + cell(state, 8) + " " + cell(v4, 4) + " " + cell(v6, 4)
+		}
+		if showASN {
+			line += "  " + cell(asn, 10)
+		}
+		return line
+	}
+	position := 0
+	if len(m.visible) > 0 {
+		position = m.cursor + 1
+	}
+	lines := []string{m.accent(fmt.Sprintf("NODE DIRECTORY   %d / %d", position, len(m.visible))), format(" ", "HOSTNAME", "CC", "STATE", "V4", "V6", "ASN"), strings.Repeat("─", w)}
 	if len(m.visible) == 0 {
 		label := "No matches · x to clear"
 		if m.fetched.IsZero() {
@@ -39,14 +91,18 @@ func (m *Model) list(w, h int) string {
 		}
 		return strings.Join(append(lines, label), "\n")
 	}
-	count := max(1, h-1)
+	count := max(1, h-len(lines))
 	start := min(max(0, m.cursor-count/2), max(0, len(m.visible)-count))
 	for i := start; i < min(start+count, len(m.visible)); i++ {
 		r := m.visible[i]
 		name := strings.TrimSuffix(r.host, ".ring.nlnog.net")
-		line := clip(fmt.Sprintf("  %-3s %s", r.country, name), w)
+		state := detailValue(r.node, "active")
+		if state == "Not reported" {
+			state = "—"
+		}
+		line := format(" ", name, r.country, state, healthLabel(r.health[0]), healthLabel(r.health[1]), r.node.Text("asn"))
 		if i == m.cursor {
-			line = m.selected(">" + strings.TrimPrefix(line, " "))
+			line = m.selected("▸" + strings.TrimPrefix(line, " "))
 		}
 		lines = append(lines, line)
 	}
@@ -97,6 +153,14 @@ func (m *Model) detailLines(w int) []string {
 	slices.Sort(extra)
 	keys = append(keys, extra...)
 	for _, k := range keys {
+		switch k {
+		case "ipv4":
+			lines = append(lines, m.accent("NETWORK"))
+		case "countrycode":
+			lines = append(lines, m.accent("LOCATION"))
+		case "participant":
+			lines = append(lines, m.accent("REGISTRY"))
+		}
 		label := strings.Map(func(r rune) rune {
 			if r < ' ' || r > 126 {
 				return '_'
@@ -108,7 +172,9 @@ func (m *Model) detailLines(w int) []string {
 	}
 	return lines
 }
-func (m *Model) maxDetailOffset() int { return max(0, len(m.detailLines(m.width))-m.bodyHeight()) }
+func (m *Model) maxDetailOffset() int {
+	return max(0, len(m.detailLines(max(1, m.width-4)))-m.bodyHeight())
+}
 
 func (m *Model) details(w, h int) string {
 	lines := m.detailLines(w)
@@ -127,13 +193,26 @@ func (m *Model) filterValues() []string {
 }
 
 func (m *Model) View() tea.View {
-	w, h := m.width, m.bodyHeight()
+	w, h := max(1, m.width), m.bodyHeight()
 	p := themes[m.theme]
-	header := m.accent("RINGO") + fmt.Sprintf("  %d/%d nodes · %s · SSH %s", len(m.visible), len(m.rows), p.name, families[m.family])
-	if m.ssh.Forward {
-		header = m.accent("AGENT FORWARDING ON") + " · " + header
+	view := tea.NewView("")
+	view.AltScreen = true
+	view.WindowTitle = "Ringo · NLNOG RING"
+	if p.background != "" {
+		view.BackgroundColor = lipgloss.Color(p.background)
+		view.ForegroundColor = lipgloss.Color(p.foreground)
 	}
-	search := "/ Search"
+	if w < 28 || m.height < 15 {
+		view.Content = clip("Ringo · resize to 28×15", w)
+		return view
+	}
+	inner := w - 4
+	forward := "Agent: off"
+	if m.ssh.Forward {
+		forward = "Agent: forwarded"
+	}
+	header := m.accent("RINGO") + "  " + forward + fmt.Sprintf("   ·   SSH %s   ·   %s   ·   %d/%d nodes", families[m.family], p.name, len(m.visible), len(m.rows))
+	search := "/ Search nodes…"
 	if q := m.query.Value(); q != "" {
 		search = "/ " + q
 	}
@@ -141,7 +220,7 @@ func (m *Model) View() tea.View {
 		search = m.query.View()
 	}
 	if m.filters != (filters{}) {
-		search += "   · filters on"
+		search = m.accent("FILTERED") + "   " + search
 	}
 	var body string
 	help := "↑↓ move · Enter details · / search · f filters · c connect"
@@ -156,16 +235,17 @@ func (m *Model) View() tea.View {
 			}
 			lines = append(lines, v)
 		}
-		body = strings.Join(lines, "\n")
+		body = m.panel(strings.Join(lines, "\n"), inner, h)
 		help = "↑↓ field · ←→ value · x clear · Enter/Esc done"
 	case m.page == "detail":
-		body = m.details(w, h)
+		body = m.panel(m.details(inner, h), inner, h)
 		help = "↑↓ scroll · c connect · Esc back"
-	case w >= 88:
-		left := min(40, w/3)
-		body = lipgloss.JoinHorizontal(lipgloss.Top, lipgloss.NewStyle().Width(left).Render(m.list(left, h)), "  ", m.details(w-left-2, h))
+	case w >= 96:
+		left := w*56/100 - 4
+		right := w - left - 8
+		body = lipgloss.JoinHorizontal(lipgloss.Top, m.panel(m.list(left, h), left, h), m.panel(m.details(right, h), right, h))
 	default:
-		body = m.list(w, h)
+		body = m.panel(m.list(inner, h), inner, h)
 	}
 	if m.page == "search" {
 		help = "Type to search · Enter/Esc return to results"
@@ -179,14 +259,9 @@ func (m *Model) View() tea.View {
 		notice = m.loadErr
 	}
 	notice = strings.Join(strings.Fields(ansi.Strip(notice)), " ")
-	box := lipgloss.NewStyle().Width(w).Height(h).MaxHeight(h)
-	content := strings.Join([]string{clip(header, w), clip(source, w), clip(search, w), "", box.Render(body), clip(notice, w), clip(help, w), clip(more, w)}, "\n")
-	view := tea.NewView(content)
-	view.AltScreen = true
-	view.WindowTitle = "Ringo · NLNOG RING"
-	if p.background != "" {
-		view.BackgroundColor = lipgloss.Color(p.background)
-		view.ForegroundColor = lipgloss.Color(p.foreground)
+	if notice == "" {
+		notice = "NLNOG RING   /   Node explorer"
 	}
+	view.Content = strings.Join([]string{m.panel(header+"\n"+source, inner, 2), clip("  "+search, w), body, clip("  "+m.accent(notice), w), clip("  "+help, w), clip("  "+more, w)}, "\n")
 	return view
 }

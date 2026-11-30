@@ -8,10 +8,27 @@ import (
 	"testing"
 	"time"
 
+	"charm.land/lipgloss/v2"
+
 	"github.com/hatamiarash7/Ringo/internal/inventory"
 	"github.com/hatamiarash7/Ringo/internal/local"
 	"github.com/hatamiarash7/Ringo/internal/session"
 )
+
+func TestFullscreenLayout(t *testing.T) {
+	m := New(t.Context(), &session.Session{Forward: true}, "", "")
+	for _, size := range [][2]int{{28, 15}, {80, 24}, {96, 20}, {132, 42}} {
+		m.width, m.height = size[0], size[1]
+		for _, page := range []string{"", "detail", "filters", "search"} {
+			m.page = page
+			v := m.View()
+			w, h := lipgloss.Size(v.Content)
+			if !v.AltScreen || w != m.width || h != m.height || !strings.Contains(v.Content, "Agent: forwarded") {
+				t.Fatalf("page %q at %v rendered %dx%d:\n%s", page, size, w, h, v.Content)
+			}
+		}
+	}
+}
 
 func TestOfflineBrowseAndRecovery(t *testing.T) {
 	var nodes []inventory.Node

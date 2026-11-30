@@ -45,10 +45,19 @@ Press `t` to cycle through Terminal (your terminal palette), Midnight, Nord, Sol
 
 ## Connect
 
-The default key is **the file** `~/.ssh/nlnog`. Ringo uses the full node hostname so OpenSSH can apply your `Host *.ring.nlnog.net` settings, including `User` and known-host checks. To override the key or use your assigned RING username explicitly:
+The default key is **the file** `~/.ssh/nlnog`. Ringo uses the full node hostname so OpenSSH can apply your `Host *.ring.nlnog.net` settings, including `User` and known-host checks.
+
+```text
+Host *.ring.nlnog.net
+    User name
+    IdentityFile ~/.ssh/nlnog
+    UserKnownHostsFile ~/.ssh/known_hosts_ring
+```
+
+To override the key or use your assigned RING username explicitly:
 
 ```sh
-./bin/ringo --user alice --key "$HOME/.ssh/ring key"
+./bin/ringo --user alice --key "$HOME/.ssh/ring_key"
 ```
 
 The short forms are `-u` for `--user` and `-k` for `--key`.

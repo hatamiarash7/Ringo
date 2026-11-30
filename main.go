@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/hatamiarash7/Ringo/internal/browser"
@@ -21,7 +22,7 @@ func run() error {
 	defer s.Close()
 	flag.StringVar(&s.Key, "key", filepath.Join(home, ".ssh", "nlnog"), "private key file for RING connections")
 	flag.StringVar(&s.User, "user", "", "assigned RING username (default: OpenSSH configuration)")
-	flag.BoolVar(&s.Forward, "forward-agent", false, "forward only the dedicated RING agent (Linux/macOS/WSL)")
+	flag.BoolVar(&s.Forward, "forward-agent", runtime.GOOS != "windows", "forward the dedicated RING agent (Linux/macOS/WSL); disable with --forward-agent=false")
 	flag.Parse()
 	if flag.NArg() != 0 {
 		return fmt.Errorf("unexpected argument %q; see --help", flag.Arg(0))

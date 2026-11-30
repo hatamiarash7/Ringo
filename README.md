@@ -49,9 +49,9 @@ The default key is **the file** `~/.ssh/nlnog`. Ringo uses the full node hostnam
 ./bin/ringo --user alice --key "$HOME/.ssh/ring key"
 ```
 
-On Unix, Ringo starts an isolated agent on the first connection, loads the selected key using the normal OpenSSH prompt, and reuses that agent until Ringo exits. Ordinary connections explicitly disable agent forwarding. Native Windows uses `ssh.exe` with the selected key directly and does not need Bash or an agent.
+On Linux, macOS, and WSL, Ringo forwards a dedicated agent by default, so you can authenticate onward from the selected node. It starts the agent on the first connection, loads the selected key using the normal OpenSSH prompt, and reuses it until Ringo exits. The header shows the forwarding state. Your regular agent is never cleared or forwarded.
 
-The [RING User Guide](https://ring.nlnog.net/user-guide/#using-the-ring) advises against forwarding your agent to a node. If you specifically need onward authentication, `--forward-agent` opts in for the entire run on Linux, macOS, or WSL. The header indicates forwarding is on. Only the isolated RING agent is forwarded; Ringo does not clear or forward your existing agent. Native Windows rejects this option at connection time.
+Use `ringo --forward-agent=false` for direct connections without forwarding, as recommended by the [RING User Guide](https://ring.nlnog.net/user-guide/#using-the-ring). Native Windows defaults to direct `ssh.exe` connections; it does not support isolated forwarding or require Bash.
 
 ## Development
 

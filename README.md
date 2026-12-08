@@ -13,6 +13,8 @@ make build
 ./bin/ringo
 ```
 
+To put `ringo` on your `PATH`, run `make install` (with `sudo` unless `/usr/local/bin` is writable). It builds the binary and copies it to `/usr/local/bin`; set `PREFIX=` to install elsewhere, and run `make uninstall` to remove it.
+
 On Windows, build and run directly in PowerShell:
 
 ```powershell

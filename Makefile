@@ -1,6 +1,7 @@
 GO ?= go
 GOFMT ?= gofmt
 BUILD_FLAGS ?= -trimpath -buildvcs=false
+PREFIX ?= /usr/local
 export RINGO_VERSION := $(shell git describe --tags --abbrev=0 2>/dev/null || echo dev)
 VERSION_LDFLAGS = -ldflags "-X main.version=$$RINGO_VERSION"
 
@@ -31,6 +32,17 @@ dist: ## Build six version-suffixed Linux, macOS and Windows binaries in dist/
 			GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 $(GO) build $(BUILD_FLAGS) $(VERSION_LDFLAGS) -o "dist/ringo-$$os-$$arch-$$suffix$$ext" .; \
 		done; \
 	done
+
+##@ Installation
+
+.PHONY: install
+install: build ## Build Ringo and install it in PREFIX/bin (default /usr/local/bin; may need sudo)
+	sudo install -d $(PREFIX)/bin
+	sudo install -m 0755 bin/ringo $(PREFIX)/bin/ringo
+
+.PHONY: uninstall
+uninstall: ## Remove Ringo from PREFIX/bin (default /usr/local/bin; may need sudo)
+	sudo rm -f $(PREFIX)/bin/ringo
 
 ##@ Quality
 

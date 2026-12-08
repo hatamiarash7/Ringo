@@ -119,7 +119,9 @@ func (m *Model) list(w, h int) string {
 	return strings.Join(lines, "\n")
 }
 
-var detailKeys = []string{"hostname", "active", "alive_ipv4", "alive_ipv6", "ipv4", "ipv6", "asn", "countrycode", "statecode", "city", "datacenter", "geo", "participant", "id"}
+var nodeKeys = []string{"hostname", "id", "active", "alive_ipv4", "alive_ipv6"}
+var organizationKeys = []string{"ipv4", "ipv6", "participant", "asn", "organization"}
+var locationKeys = []string{"countrycode", "statecode", "city", "datacenter", "geo"}
 
 func detailValue(n inventory.Node, key string) string {
 	v := n.Text(key)
@@ -147,45 +149,78 @@ func detailValue(n inventory.Node, key string) string {
 	return v
 }
 
+type detailField struct{ label, value string }
+
+func (m *Model) sectionLines(title string, fields []detailField, width int) []string {
+	labelWidth := 0
+	for _, field := range fields {
+		labelWidth = max(labelWidth, lipgloss.Width(field.label))
+	}
+	labelWidth = min(labelWidth, width-1)
+	lines := []string{m.accent(title)}
+	for _, field := range fields {
+		padding := strings.Repeat(" ", max(1, labelWidth-lipgloss.Width(field.label)+1))
+		line := tinted(field.label, themes[m.theme].label) + padding + field.value
+		lines = append(lines, strings.Split(ansi.Hardwrap(line, max(1, width), true), "\n")...)
+	}
+	return lines
+}
+
+var detailLabels = map[string]string{
+	"hostname": "Hostname", "id": "ID", "active": "Active", "alive_ipv4": "IPv4 health", "alive_ipv6": "IPv6 health",
+	"countrycode": "Country code", "statecode": "State code", "city": "City", "datacenter": "Datacenter", "geo": "Geo",
+}
+
 func (m *Model) detailLines(w int) []string {
 	p := themes[m.theme]
-	lines := []string{m.accent("NODE DETAILS")}
 	if len(m.visible) == 0 {
-		return lines
+		return []string{m.accent("NODE DETAILS")}
 	}
-	n := m.visible[m.cursor].node
-	keys := slices.Clone(detailKeys)
-	var extra []string
-	for key := range n {
-		if !slices.Contains(keys, key) {
-			extra = append(extra, key)
-		}
-	}
-	slices.Sort(extra)
-	keys = append(keys, extra...)
-	for _, k := range keys {
-		switch k {
-		case "ipv4":
-			lines = append(lines, m.accent("NETWORK"))
-		case "countrycode":
-			lines = append(lines, m.accent("LOCATION"))
-		case "participant":
-			lines = append(lines, m.accent("REGISTRY"))
-		}
-		label := strings.Map(func(r rune) rune {
-			if r < ' ' || r > 126 {
-				return '_'
+	r := m.visible[m.cursor]
+	n := r.node
+	field := func(k string) detailField {
+		label, known := detailLabels[k]
+		if !known {
+			label = strings.Map(func(r rune) rune {
+				if r < ' ' || r > 126 {
+					return '_'
+				}
+				return r
+			}, k)
+			if label != "" {
+				label = strings.ToUpper(label[:1]) + label[1:]
 			}
-			return r
-		}, k)
+		}
 		value := detailValue(n, k)
 		switch k {
 		case "active", "alive_ipv4", "alive_ipv6":
 			value = p.status(value, n.Text(k))
 		}
-		line := tinted(fmt.Sprintf("%-12s", label), p.label) + " " + value
-		lines = append(lines, strings.Split(ansi.Hardwrap(line, max(1, w), true), "\n")...)
+		return detailField{label, value}
 	}
+	var nodeFields []detailField
+	for _, key := range nodeKeys {
+		nodeFields = append(nodeFields, field(key))
+	}
+	var extra []string
+	for key := range n {
+		if !slices.Contains(nodeKeys, key) && !slices.Contains(organizationKeys, key) && !slices.Contains(locationKeys, key) {
+			extra = append(extra, key)
+		}
+	}
+	slices.Sort(extra)
+	for _, key := range extra {
+		nodeFields = append(nodeFields, field(key))
+	}
+	var locationFields []detailField
+	for _, key := range locationKeys {
+		locationFields = append(locationFields, field(key))
+	}
+	lines := m.sectionLines("NODE DETAILS", nodeFields, w)
+	lines = append(lines, "")
+	lines = append(lines, m.sectionLines("ORGANIZATION", organizationFields(r), w)...)
+	lines = append(lines, "")
+	lines = append(lines, m.sectionLines("LOCATION", locationFields, w)...)
 	return lines
 }
 func (m *Model) maxDetailOffset() int {

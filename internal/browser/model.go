@@ -15,6 +15,7 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"github.com/hatamiarash7/Ringo/internal/asn"
 	"github.com/hatamiarash7/Ringo/internal/inventory"
 	"github.com/hatamiarash7/Ringo/internal/local"
 	"github.com/hatamiarash7/Ringo/internal/session"
@@ -25,6 +26,8 @@ type row struct {
 	id, host, country, state, search string
 	address                          [2]bool
 	health                           [2]string
+	attribution                      asn.Record
+	attributionErr                   error
 }
 
 func newRow(n inventory.Node) row {
@@ -85,6 +88,7 @@ type sessionEnded struct{ err error }
 type Model struct {
 	ctx                               context.Context
 	ssh                               *session.Session
+	db                                *asn.Database
 	cache, config                     string
 	rows, visible                     []row
 	countries                         []string
@@ -100,8 +104,8 @@ type Model struct {
 	width, height                     int
 }
 
-func New(ctx context.Context, ssh *session.Session, cache, config string) *Model {
-	m := &Model{ctx: ctx, ssh: ssh, cache: cache, config: config, loading: true, width: 80, height: 24, query: textinput.New()}
+func New(ctx context.Context, ssh *session.Session, cache, config string, db *asn.Database) *Model {
+	m := &Model{ctx: ctx, ssh: ssh, cache: cache, config: config, db: db, loading: true, width: 80, height: 24, query: textinput.New()}
 	m.query.Placeholder = "Hostname, country, city, ASN, IP…"
 	m.query.Prompt = "/ "
 	m.query.CharLimit = 180
@@ -131,6 +135,7 @@ func (m *Model) install(s inventory.Snapshot) {
 	m.countries = []string{""}
 	for _, n := range s.Nodes {
 		r := newRow(n)
+		r.attribution, r.attributionErr = m.db.Lookup(n.Text("ipv4"))
 		m.rows = append(m.rows, r)
 		if r.country != "" && !countries[r.country] {
 			m.countries = append(m.countries, r.country)

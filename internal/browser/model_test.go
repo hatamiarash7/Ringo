@@ -12,6 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/hatamiarash7/Ringo/internal/asn"
 	"github.com/hatamiarash7/Ringo/internal/inventory"
 	"github.com/hatamiarash7/Ringo/internal/local"
 	"github.com/hatamiarash7/Ringo/internal/session"
@@ -53,7 +54,7 @@ func TestConnectionAttemptOutput(t *testing.T) {
 }
 
 func TestFullscreenLayout(t *testing.T) {
-	m := New(t.Context(), &session.Session{Forward: true}, "", "")
+	m := New(t.Context(), &session.Session{Forward: true}, "", "", asn.Open(""))
 	for _, size := range [][2]int{{28, 15}, {80, 24}, {96, 20}, {132, 42}} {
 		m.width, m.height = size[0], size[1]
 		for _, page := range []string{"", "detail", "filters", "search"} {
@@ -69,11 +70,11 @@ func TestFullscreenLayout(t *testing.T) {
 
 func TestThemeCycleRestoresEachPalette(t *testing.T) {
 	config := filepath.Join(t.TempDir(), "theme.json")
-	m := New(t.Context(), &session.Session{}, "", config)
+	m := New(t.Context(), &session.Session{}, "", config, asn.Open(""))
 	for step := 1; step <= len(themes); step++ {
 		m.key("t")
 		want := step % len(themes)
-		restored := New(t.Context(), m.ssh, "", config)
+		restored := New(t.Context(), m.ssh, "", config, m.db)
 		if m.theme != want || restored.theme != want {
 			t.Fatalf("expected %q; selected %q, restored %q", themes[want].name, themes[m.theme].name, themes[restored.theme].name)
 		}
@@ -151,7 +152,7 @@ func TestOfflineBrowseAndRecovery(t *testing.T) {
 	if err := local.Save(cache, s); err != nil {
 		t.Fatal(err)
 	}
-	m := New(t.Context(), &session.Session{}, cache, filepath.Join(dir, "theme.json"))
+	m := New(t.Context(), &session.Session{}, cache, filepath.Join(dir, "theme.json"), asn.Open(""))
 	if !strings.Contains(m.source(), "Cached") {
 		t.Fatal(m.source())
 	}
@@ -182,7 +183,7 @@ func TestOfflineBrowseAndRecovery(t *testing.T) {
 		t.Fatal("refresh did not recover")
 	}
 	m.key("t")
-	other := New(t.Context(), m.ssh, cache, m.config)
+	other := New(t.Context(), m.ssh, cache, m.config, m.db)
 	if other.theme != m.theme {
 		t.Fatal("theme did not persist")
 	}

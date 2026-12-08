@@ -8,6 +8,7 @@ import (
 	"runtime"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/hatamiarash7/Ringo/internal/asn"
 	"github.com/hatamiarash7/Ringo/internal/browser"
 	"github.com/hatamiarash7/Ringo/internal/session"
 	"github.com/urfave/cli/v3"
@@ -23,6 +24,7 @@ func run() error {
 		HideHelpCommand: true,
 		StopOnNthArg:    new(1),
 		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "maxmind-db", Value: "/opt/maxmind/GeoLite2-ASN.mmdb", Usage: "local GeoLite2-ASN database for node organization details"},
 			&cli.BoolFlag{Name: "version", Aliases: []string{"v"}, Usage: "print the build version and exit"},
 			&cli.StringFlag{Name: "key", Aliases: []string{"k"}, Value: filepath.Join(home, ".ssh", "nlnog"), Usage: "private key file for RING connections"},
 			&cli.StringFlag{Name: "user", Aliases: []string{"u"}, Usage: "assigned RING username (default: OpenSSH configuration)"},
@@ -44,13 +46,13 @@ func run() error {
 			}
 			return browse(ctx, &session.Session{
 				Key: cmd.String("key"), User: cmd.String("user"), Forward: cmd.Bool("forward-agent"),
-			})
+			}, cmd.String("maxmind-db"))
 		},
 	}
 	return cmd.Run(context.Background(), os.Args)
 }
 
-func browse(ctx context.Context, s *session.Session) error {
+func browse(ctx context.Context, s *session.Session, dbPath string) error {
 	defer s.Close()
 	cache, err := os.UserCacheDir()
 	if err != nil {
@@ -62,7 +64,9 @@ func browse(ctx context.Context, s *session.Session) error {
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	m := browser.New(ctx, s, filepath.Join(cache, "ringo", "nodes.json"), filepath.Join(config, "ringo", "theme.json"))
+	db := asn.Open(dbPath)
+	defer db.Close()
+	m := browser.New(ctx, s, filepath.Join(cache, "ringo", "nodes.json"), filepath.Join(config, "ringo", "theme.json"), db)
 	_, err = tea.NewProgram(m).Run()
 	return err
 }

@@ -82,6 +82,9 @@ func TestOrganizationDetails(t *testing.T) {
 	details := func() string {
 		return strings.Join(strings.Fields(ansi.Strip(strings.Join(m.detailLines(80), "\n"))), " ")
 	}
+	if strings.Contains(details(), "Registered organization") {
+		t.Fatal("a participant ID alone should not display a registered organization")
+	}
 	for _, want := range []string{"ORGANIZATION", "Registered ASN AS63311", "MaxMind ASN AS15169", "MaxMind organization Google Inc.", "Participant ID 430", "Warning ASN mismatch"} {
 		if !strings.Contains(details(), want) {
 			t.Fatalf("missing %q in details:\n%s", want, details())

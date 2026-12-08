@@ -69,7 +69,9 @@ func organizationFields(r row) []detailField {
 	} else if participant != "" && participant != name {
 		add("Participant", participant)
 	}
-	add("Registered organization", name)
+	if name != "" {
+		add("Registered organization", name)
+	}
 	if r.attributionErr != nil {
 		add("Error", r.attributionErr.Error())
 		return fields

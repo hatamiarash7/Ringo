@@ -11,6 +11,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/hatamiarash7/Ringo/internal/asn"
 	"github.com/hatamiarash7/Ringo/internal/inventory"
@@ -49,6 +50,25 @@ func TestConnectionAttemptOutput(t *testing.T) {
 		}
 		if want := "\nConnecting to node example.ring.nlnog.net in " + tc.want + "\n"; stdout.String() != want {
 			t.Fatalf("got %q, want %q", stdout.String(), want)
+		}
+	}
+}
+
+func TestDirectoryHealthWithoutAddress(t *testing.T) {
+	var nodes []inventory.Node
+	err := json.Unmarshal([]byte(`[
+		{"hostname":"byteark01.ring.nlnog.net","ipv4":null,"alive_ipv4":0,"ipv6":"2001:db8::1","alive_ipv6":1},
+		{"hostname":"v4only.ring.nlnog.net","ipv4":"192.0.2.1","alive_ipv4":0,"alive_ipv6":0}
+	]`), &nodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &Model{visible: []row{newRow(nodes[0]), newRow(nodes[1])}}
+	lines := strings.Split(ansi.Strip(m.list(58, 10)), "\n")
+	for i, want := range []string{"- up", "down -"} {
+		fields := strings.Fields(lines[3+i])
+		if got := strings.Join(fields[len(fields)-2:], " "); got != want {
+			t.Errorf("%s: got V4/V6 %q, want %q", nodes[i].Text("hostname"), got, want)
 		}
 	}
 }

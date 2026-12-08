@@ -43,15 +43,23 @@ func cell(s string, w int) string {
 	return s + strings.Repeat(" ", max(0, w-lipgloss.Width(s)))
 }
 
-func healthLabel(raw string) string {
+func (p palette) healthCell(hasAddress bool, raw string, selected bool) string {
+	if !hasAddress {
+		return "-"
+	}
+	var label string
 	switch raw {
 	case "1":
-		return "up"
+		label = "up"
 	case "0":
-		return "down"
+		label = "down"
 	default:
 		return "—"
 	}
+	if selected {
+		return label
+	}
+	return p.status(label, raw)
 }
 
 func (m *Model) list(w, h int) string {
@@ -101,13 +109,12 @@ func (m *Model) list(w, h int) string {
 			state = "—"
 		}
 		country := r.country
-		v4, v6 := healthLabel(r.health[0]), healthLabel(r.health[1])
+		v4 := p.healthCell(r.address[0], r.health[0], i == m.cursor)
+		v6 := p.healthCell(r.address[1], r.health[1], i == m.cursor)
 		if i != m.cursor {
 			country = tinted(country, p.label)
 			if showState {
 				state = p.status(state, r.node.Text("active"))
-				v4 = p.status(v4, r.health[0])
-				v6 = p.status(v6, r.health[1])
 			}
 		}
 		line := format(" ", name, country, state, v4, v6, r.node.Text("asn"))

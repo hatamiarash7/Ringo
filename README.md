@@ -45,6 +45,10 @@ Press `/`, type `AS2848 moscow`, then press Enter to return to the results. Sear
 
 Ringo fetches the [nodes inventory](https://api.ring.nlnog.net/1.0/nodes), sorts by hostname, and keeps your selected node when it is still in the results. The last successful response is saved in `ringo/nodes.json` under your OS user cache directory. On startup a cached snapshot appears while Ringo refreshes it. A failed refresh keeps the snapshot visible with its timestamp and an **Offline data · may be outdated** warning. If there is no snapshot, press `r` to retry.
 
+The **ORGANIZATION** section looks up the node’s directory IPv4 in `/opt/maxmind/GeoLite2-ASN.mmdb`. To use another local GeoLite2-ASN file, run `ringo --maxmind-db PATH`. A missing database or an unsuccessful lookup shows an error in the section; live and offline browsing still work.
+
+Ringo shows the registered and MaxMind ASNs side by side. A different ASN can indicate hosted or leased address space; it does not establish who owns the IP. Ringo compares organization names only when both are available, ignoring case, spacing, and punctuation. A numeric RING participant ID is shown as an ID and never compared to a name. MaxMind data stays out of search, filters, and saved snapshots.
+
 Press `t` to cycle through Terminal (your terminal palette), Midnight, Nord, Solarized Light, High Contrast, Dracula, Gruvbox, Everforest, and Daybreak. Solarized Light and Daybreak use light backgrounds. Your selection is stored in `ringo/theme.json` under your OS user configuration directory.
 
 ## Connect

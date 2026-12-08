@@ -7,6 +7,7 @@ Use [GLOSSARY.md](GLOSSARY.md) when naming node states, filters, and connection 
 ## Where to change behavior
 
 - `internal/inventory`: keep unknown node fields for the details view. Live and cached snapshots share validation and hostname sorting; live responses must also match the API's `resultcount`.
+- For organization comparisons, a numeric RING `participant` is a participant ID. Compare ASNs independently when the directory supplies no organization name.
 - `internal/browser`: preserve selection by node ID across refreshes and filter changes. A fetch failure keeps the last snapshot and its timestamp; a cache-write failure still shows the new live snapshot.
 - `main.go` supplies separate paths for inventory (OS user cache) and theme (OS user config). Write both through `local.Save`, which renames a temporary file in the destination directory.
 - `internal/session` builds the SSH command; the browser runs it through `tea.Exec` so SSH gets the terminal and browsing resumes on exit. Pass the full hostname even when forcing IPv4 or IPv6 so OpenSSH host rules apply.

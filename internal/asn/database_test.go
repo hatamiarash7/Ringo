@@ -3,6 +3,7 @@ package asn
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -43,7 +44,7 @@ func TestUnavailableDatabase(t *testing.T) {
 		db := Open(path)
 		_, err := db.Lookup("1.0.0.1")
 		db.Close()
-		if err == nil || !strings.Contains(err.Error(), path) {
+		if err == nil || !strings.Contains(err.Error(), strconv.Quote(path)) {
 			t.Fatalf("expected database error with path, got %v", err)
 		}
 	}

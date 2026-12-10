@@ -9,7 +9,7 @@ require (
 	github.com/charmbracelet/x/ansi v0.12.0
 	github.com/oschwald/maxminddb-golang/v2 v2.9.1
 	github.com/urfave/cli/v3 v3.14.0
-	golang.org/x/text v0.44.0
+	golang.org/x/text v0.45.0
 )
 
 require (

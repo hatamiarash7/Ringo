@@ -58,5 +58,14 @@ vet: ## Run Go vet
 test: ## Run unit and integration tests
 	$(GO) test ./...
 
+.PHONY: vulnerability-scan
+vulnerability-scan: ## Scan the project for vulnerabilities
+	@echo "Security check..."
+	@if command -v osv-scanner >/dev/null 2>&1; then \
+			osv-scanner scan ./; \
+	else \
+			$(GO) install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest; \
+	fi
+
 .PHONY: check
-check: format-check vet test ## Check formatting, vet and tests
+check: format-check vet test vulnerability-scan ## Check formatting, vet and tests

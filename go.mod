@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	charm.land/bubbles/v2 v2.2.2
 	charm.land/bubbletea/v2 v2.4.2
-	charm.land/lipgloss/v2 v2.1.1
+	charm.land/lipgloss/v2 v2.1.2
 	github.com/charmbracelet/x/ansi v0.12.2
 	github.com/oschwald/maxminddb-golang/v2 v2.10.1
 	github.com/urfave/cli/v3 v3.17.1
